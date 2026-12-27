@@ -1,28 +1,3 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""Имитационное моделирование трёхэлектродного потенциостата.
-
-Выполняется по методичке «Исследование потенциостата» (Томск, 2026):
-эксперименты а)-г) раздела 4.4 на модели по рисункам 1 и 2.
-
-Инструменты: spicelib (редактирование netlist и чтение raw) + ngspice (расчёт).
-Схема и параметры — в файле potentiostat.cir (R1=R2=10 кОм, Rf=100 кОм,
-Rs=100 Ом, Rct=1 кОм, Cdl=20 мкФ, Rre=10 кОм, ОУ — однополюсная макромодель
-с усилением 1e6; GBW задаётся параметром).
-
-Запуск:  python potentiostat_sim.py [каталог_для_результатов] [--ngspice <путь>]
-         --ngspice — путь к ngspice(.exe/_con.exe) ИЛИ просто к папке с ним
-Результаты: 4 графика PNG + сводка в консоли + CSV с числами.
-
-Требуется симулятор ngspice (spicelib только им управляет):
-  Windows : архив с https://sourceforge.net/projects/ngspice/files/ng-spice-rework/
-            (например ngspice-47_64.7z) распаковать в C:\\ — появится C:\\Spice64\\bin\\ngspice.exe;
-            либо  choco install ngspice -y
-  Linux   : sudo apt install ngspice
-  macOS   : brew install ngspice
-Скрипт ищет ngspice сам: в папке из --ngspice, в переменной окружения
-NGSPICE_EXE, в PATH и в стандартных расположениях Windows.
-"""
 import csv
 import glob
 import json
@@ -70,11 +45,7 @@ ARGV_OUTDIR, ARGV_NGSPICE = _parse_argv()
 
 
 def find_ngspice(hint=None):
-    """Ищет ngspice: --ngspice -> переменная NGSPICE_EXE -> PATH -> стандартные папки Windows.
-
-    hint — путь к исполняемому файлу ngspice(.exe/_con.exe) или к папке,
-    внутри которой exe ищется рекурсивно (например ...\\FPGA\\Spice64).
-    """
+    """Ищет ngspice"""
     def _try_dir(d):
         hits = (glob.glob(os.path.join(d, "**", "ngspice_con.exe"), recursive=True)
                 + glob.glob(os.path.join(d, "**", "ngspice.exe"), recursive=True)
@@ -126,17 +97,7 @@ if not NGspiceSimulator.is_available():
         NGspiceSimulator = NGspiceSimulator.create_from(_exe)
     else:
         sys.exit(
-            "Не найден симулятор ngspice (spicelib лишь управляет им).\n"
-            "Варианты:\n"
-            " 1) указать, где он лежит (файл или папка):\n"
-            "      python potentiostat_sim.py --ngspice \"C:\\Users\\maksv\\Desktop\\papka\\APP\\FPGA\\Spice64\"\n"
-            " 2) задать переменную:  set NGSPICE_EXE=C:\\Spice64\\bin\\ngspice_con.exe\n"
-            " 3) добавить папку с ngspice.exe в PATH и перезапустить консоль\n"
-            " 4) установить: Windows — архив с\n"
-            "      https://sourceforge.net/projects/ngspice/files/ng-spice-rework/\n"
-            "      (например ngspice-47_64.7z, ~8 МБ, распаковать в C:\\) или choco install ngspice -y;\n"
-            "      Linux: sudo apt install ngspice;   macOS: brew install ngspice")
-
+            "Не найден симулятор ngspice\n"
 plt.rcParams.update({
     "font.family": "DejaVu Sans",
     "font.size": 10.5,
@@ -190,7 +151,7 @@ def run_case(name, vset=None, analysis=".tran 50u 0.7", params=None):
     for nm, key in (("v(ng)", "U"), ("v(nI)", "UI"), ("v(nCE)", "VCE"),
                     ("v(nRE)", "VRE"), ("v(nWE)", "VWE"), ("v(nA)", "VA")):
         d[key] = np.asarray(raw.get_trace(nm).data)
-    d["I"] = d["UI"] / RF          # ток рабочего электрода, А
+    d["I"] = d["UI"] / RF         # ток рабочего электрода, А
     return d
 
 
